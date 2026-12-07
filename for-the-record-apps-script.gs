@@ -69,7 +69,8 @@ var COLUMNS = [
   'form_type',            // 'testimonial' | 'message' — which door they came through
   'message_text',         // iste: the written message (blank for testimonials)
   'interests',            // iste: what brings them — semicolon-joined (PD / dev / hi)
-  'newsletter'            // iste: 'Yes' | 'No' — marketing opt-in
+  'newsletter',           // iste: 'Yes' | 'No' — marketing opt-in
+  'alert_status'          // whether the alert email went out, or why it didn't
 ];
 
 function doPost(e) {
@@ -130,20 +131,15 @@ function doPost(e) {
     data.form_type = formType;
     data.consent_type = CONSENT_TYPES[formType];
 
+    // Email the team inbox so a new row doesn't sit unseen. A failed email
+    // never loses the row; the row's alert_status column says what happened.
+    data.alert_status = trySendAlert_(data, formType);
+
     var row = COLUMNS.map(function (key) {
       var v = data[key];
       return (v === undefined || v === null) ? '' : v;
     });
     sheet.appendRow(row);
-
-    // Email the team inbox so a new row doesn't sit unseen. A failed email
-    // never loses the row, since the row is already saved; the reason shows in
-    // the project's Executions log.
-    try {
-      sendAlert_(data, formType);
-    } catch (mailErr) {
-      console.error('Alert email failed: ' + String(mailErr));
-    }
 
     return json_({ result: 'ok' });
   } catch (err) {
@@ -151,6 +147,35 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Try the alert and return a short status for the sheet: who it went to and how
+ * many sends are left today, or the error Google gave.
+ */
+function trySendAlert_(data, formType) {
+  try {
+    sendAlert_(data, formType);
+    return 'sent to ' + ALERT_EMAIL + '; ' + MailApp.getRemainingDailyQuota() + ' sends left today';
+  } catch (mailErr) {
+    console.error('Alert email failed: ' + String(mailErr));
+    return 'failed: ' + String(mailErr);
+  }
+}
+
+/**
+ * Run this from the editor (pick testAlert, then Run) to send one sample alert
+ * without filling in the form. The Execution log shows the result.
+ */
+function testAlert() {
+  var status = trySendAlert_({
+    first_name: 'Test',
+    last_name: 'Alert',
+    email: '',
+    message_text: 'A sample alert sent from the Apps Script editor.',
+    page_url: 'editor'
+  }, 'message');
+  console.log(status);
 }
 
 /**

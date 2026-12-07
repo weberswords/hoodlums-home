@@ -87,7 +87,7 @@ publish*. Those folks left a note but signed nothing. Sort or filter on `form_ty
 
 ## Email alerts
 
-Each saved row, testimonial or message, sends one email to `whenindoubt@theintelligenthoodlums.com` (`ALERT_EMAIL` at the top of the script), with the sender's details, their words, and a link to the sheet. Replying to that email goes straight to the sender. The first deploy after this change asks for permission to send email as you; that's the alert. If an email ever fails, the row is still saved, and the reason shows in the project's Executions log.
+Each saved row, testimonial or message, sends one email to `whenindoubt@theintelligenthoodlums.com` (`ALERT_EMAIL` at the top of the script), with the sender's details, their words, and a link to the sheet. Replying to that email goes straight to the sender. The first deploy after this change asks for permission to send email as you; that's the alert. If an email ever fails, the row is still saved, and its `alert_status` column says why. To send one sample alert without the form, pick `testAlert` in the editor and click Run; the Execution log shows the result.
 
 The pages count a send in Vercel Analytics only when the hidden spam field is empty, so bots that the script quietly turns away don't show up as messages.
 
