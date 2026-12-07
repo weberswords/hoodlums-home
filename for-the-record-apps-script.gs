@@ -28,6 +28,9 @@
 // script's root Drive (a folder is strongly recommended). See setup doc.
 var MEDIA_FOLDER_ID = '1xXB1U1810GTMYFOvpXR3nXdMHqD5JN_o';
 
+// Where the alert email for each new row goes.
+var ALERT_EMAIL = 'whenindoubt@theintelligenthoodlums.com';
+
 // Reject payloads larger than this (decoded). The client also caps at 45 MB.
 var MAX_MEDIA_BYTES = 48 * 1024 * 1024;
 
@@ -133,12 +136,13 @@ function doPost(e) {
     });
     sheet.appendRow(row);
 
-    // Email the script's owner so a new row doesn't sit unseen. A failed email
-    // never loses the row, since the row is already saved.
+    // Email the team inbox so a new row doesn't sit unseen. A failed email
+    // never loses the row, since the row is already saved; the reason shows in
+    // the project's Executions log.
     try {
-      notifyOwner_(data, formType);
+      sendAlert_(data, formType);
     } catch (mailErr) {
-      // Leave the row in place; the sheet is still the record.
+      console.error('Alert email failed: ' + String(mailErr));
     }
 
     return json_({ result: 'ok' });
@@ -150,13 +154,10 @@ function doPost(e) {
 }
 
 /**
- * Send the owner of this script one email per saved row, with the sender's words
- * and a link to the sheet. Replying to the email goes straight to the sender.
+ * Send ALERT_EMAIL one email per saved row, with the sender's words and a link
+ * to the sheet. Replying to the email goes straight to the sender.
  */
-function notifyOwner_(data, formType) {
-  var owner = Session.getEffectiveUser().getEmail();
-  if (!owner) return;
-
+function sendAlert_(data, formType) {
   var who = [data.first_name, data.last_name].join(' ').trim() || 'Someone';
   var kind = (formType === 'message') ? 'message' : 'testimonial';
   var words = (formType === 'message') ? data.message_text : data.testimonial_text;
@@ -176,7 +177,7 @@ function notifyOwner_(data, formType) {
   lines.push('', 'The sheet: ' + SpreadsheetApp.getActiveSpreadsheet().getUrl());
 
   var mail = {
-    to: owner,
+    to: ALERT_EMAIL,
     subject: 'New ' + kind + ' from ' + who,
     body: lines.join('\n')
   };
