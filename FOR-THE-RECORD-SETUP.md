@@ -85,6 +85,12 @@ in this same sheet (so the CRM is one list) and read *MESSAGE — reply only; do
 publish*. Those folks left a note but signed nothing. Sort or filter on `form_type` /
 `consent_type` before you publish anything — only `testimonial` rows are cleared.
 
+## Email alerts
+
+Each saved row, testimonial or message, sends one email to whoever owns the script, with the sender's details, their words, and a link to the sheet. Replying to that email goes straight to the sender. The first deploy after this change asks for permission to send email as you; that's the alert. If an email ever fails, the row is still saved.
+
+The pages count a send in Vercel Analytics only when the hidden spam field is empty, so bots that the script quietly turns away don't show up as messages.
+
 ## Notes
 
 - **18+ only.** The release states the signer is an adult. Don't publish identifiable minors

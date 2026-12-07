@@ -233,7 +233,8 @@
   }
 
   function showSuccess() {
-    window.va && window.va('event', { name: 'white_paper_request' });
+    // The honeypot gets a fake success from the server, so skip the count for bots.
+    if (!form.company_website.value) window.va && window.va('event', { name: 'white_paper_request' });
     form.hidden = true;
     document.querySelector('.wp-promise').hidden = true;
     var state = document.getElementById('successState');
