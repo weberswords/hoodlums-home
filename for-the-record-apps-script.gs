@@ -133,12 +133,55 @@ function doPost(e) {
     });
     sheet.appendRow(row);
 
+    // Email the script's owner so a new row doesn't sit unseen. A failed email
+    // never loses the row, since the row is already saved.
+    try {
+      notifyOwner_(data, formType);
+    } catch (mailErr) {
+      // Leave the row in place; the sheet is still the record.
+    }
+
     return json_({ result: 'ok' });
   } catch (err) {
     return json_({ result: 'error', message: String(err) });
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Send the owner of this script one email per saved row, with the sender's words
+ * and a link to the sheet. Replying to the email goes straight to the sender.
+ */
+function notifyOwner_(data, formType) {
+  var owner = Session.getEffectiveUser().getEmail();
+  if (!owner) return;
+
+  var who = [data.first_name, data.last_name].join(' ').trim() || 'Someone';
+  var kind = (formType === 'message') ? 'message' : 'testimonial';
+  var words = (formType === 'message') ? data.message_text : data.testimonial_text;
+
+  var lines = [
+    who + ' left a ' + kind + ' on the site.',
+    '',
+    'Email: ' + (data.email || 'none given'),
+    'Role: ' + (data.role_title || 'none given'),
+    'School or org: ' + (data.school_org || 'none given'),
+    'Page: ' + (data.page_url || 'unknown')
+  ];
+  if (data.interests) lines.push('Interested in: ' + data.interests);
+  if (data.newsletter) lines.push('Newsletter: ' + data.newsletter);
+  lines.push('', words ? String(words) : '(No written words.)');
+  if (data.media_url) lines.push('', 'Recording or file: ' + data.media_url);
+  lines.push('', 'The sheet: ' + SpreadsheetApp.getActiveSpreadsheet().getUrl());
+
+  var mail = {
+    to: owner,
+    subject: 'New ' + kind + ' from ' + who,
+    body: lines.join('\n')
+  };
+  if (data.email) mail.replyTo = String(data.email);
+  MailApp.sendEmail(mail);
 }
 
 /**
